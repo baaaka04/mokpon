@@ -6,6 +6,7 @@ struct Home: View {
     @EnvironmentObject private var authViewModel: AuthViewModel
     @State private var showTransactions: Bool = false
     @State private var showTotals: Bool = false
+    @State private var editingTransaction: Transaction? = nil
 
     init(viewModel: HomeViewModel) {
         _vm = StateObject(wrappedValue: viewModel)
@@ -49,6 +50,10 @@ struct Home: View {
                             transactions: vm.transactions,
                             deleteTransaction: vm.deleteTransaction,
                             convertCurrency: vm.currencyRatesService.convertCurrency,
+                            onSelectTransaction: { trans in
+                                guard trans.type != .exchange else { return }
+                                editingTransaction = trans
+                            }
                         )
                     }
                     .padding(.vertical)
@@ -70,7 +75,21 @@ struct Home: View {
         }
         .font(.custom("DMSans-Regular", size: 16))
         .navigationDestination(for: String.self) { _ in
-            NewTransactionForm(homeVM: vm)
+            NewTransactionForm(
+                viewModel: NewTransactionViewModel(),
+                viewModelExchange: NewTransactionViewModel(),
+                homeVM: vm,
+                onSubmit: vm.sendNewTransaction
+            )
+        }
+        .navigationDestination(item: $editingTransaction) { transaction in
+            NewTransactionForm(
+                viewModel: NewTransactionViewModel(transaction: transaction),
+                viewModelExchange: NewTransactionViewModel(),
+                homeVM: vm
+            ) { trans in
+                try await vm.updateTransaction(oldTransaction: transaction, newTransaction: trans)
+            }
         }
         .popover(isPresented: $showTransactions) {
             AllTransactionsView(

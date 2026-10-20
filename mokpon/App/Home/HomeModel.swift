@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-struct Transaction: Equatable {
+struct Transaction: Equatable, Hashable {
     var id: String
     let category: CategoryEnum
     let subcategory: String

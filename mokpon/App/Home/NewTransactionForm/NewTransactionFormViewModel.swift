@@ -5,6 +5,8 @@ import SwiftUI
 @MainActor
 final class NewTransactionViewModel: ObservableObject {
 
+    @Published var id: String? = nil
+    @Published var date: Date? = nil
     @Published var sum: Int = 0
     @Published var subCategory = ""
     @Published var category: CategoryEnum? = nil
@@ -16,7 +18,19 @@ final class NewTransactionViewModel: ObservableObject {
     @Published var prevKey: String = "="
     @Published var needToErase = false
 
-    init() {print("\(Date()): INIT NewTransactionViewModel")}
+    init(transaction: Transaction? = nil) {
+        if let transaction {
+            self.id = transaction.id
+            self.date = transaction.date
+            self.sum = abs(transaction.sum)
+            self.subCategory = transaction.subcategory
+            self.category = transaction.category
+            self.type = transaction.type
+            self.currency = transaction.currency
+        }
+        
+        print("\(Date()): INIT NewTransactionViewModel")
+    }
     deinit {print("\(Date()): DEINIT NewTransactionViewModel")}
 
     func onPressHotkey(category: CategoryEnum, subcategory: String) -> Void {
@@ -29,6 +43,21 @@ final class NewTransactionViewModel: ObservableObject {
         guard self.sum != 0 && self.category != nil && !self.subCategory.isEmpty else {
             throw AppError.epmtyFields
         }
+    }
+    
+    func makeTransaction() -> Transaction? {
+        guard let category else { return nil }
+        let trans = Transaction(
+            id: self.id ?? UUID().uuidString,
+            category: category,
+            subcategory: self.subCategory,
+            date: self.date ?? Date(),
+            sum: self.type == .income ? self.sum : -self.sum,
+            currency: self.currency,
+            type: self.type
+        )
+        
+        return trans
     }
 }
 

@@ -53,7 +53,8 @@ struct Type_CategoryView: View {
                         .frame(maxWidth: .infinity)
                         .background(type == .income
                                     ? Color.expense_type.opacity(0.5)
-                                    : Color.white.opacity(0)
+                                    : Color.white.opacity(0),
+                                    ignoresSafeAreaEdges: []
                         )
 
                         Button("EXPENSE") {

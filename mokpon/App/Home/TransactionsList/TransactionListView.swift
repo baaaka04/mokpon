@@ -7,6 +7,7 @@ struct TransactionListView: View {
     let transactions: [Transaction]
     let deleteTransaction: (_ transaction: Transaction) async throws -> ()
     let convertCurrency: (_ value: Int, _ from: String?, _ to: String?) -> Int?
+    var onSelectTransaction: ((Transaction) -> Void)?
     var loadMore: (() -> Void)?
 
     func transformTransactions(trans: [Transaction]) -> [EnumeratedSequence<Array<Dictionary<Date, [Transaction]>.Element>>.Element] {
@@ -39,7 +40,9 @@ struct TransactionListView: View {
                                 subtitle: subtitle,
                                 icon: item.category.icon,
                                 number: number
-                            )
+                            ) {
+                                onSelectTransaction?(item)
+                            }
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Rectangle().fill(.clear))

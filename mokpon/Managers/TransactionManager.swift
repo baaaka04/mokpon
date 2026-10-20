@@ -145,6 +145,23 @@ final class TransactionManager {
         }
         return FBTransactionID
     }
+    
+    func updateTransactionWithAmountUpdate(transaction: Transaction, oldSum: Int, userId: String) async throws {
+        let txRef = self.transactionCollection.document(transaction.id)
+
+        _ = try await performTransactionWithAmountUpdate(
+            transaction: transaction,
+            userId: userId,
+            sumDelta: transaction.sum - oldSum,
+            transactionRef: txRef
+        ) { txn, txRef in
+            txn.updateData(["category_id": transaction.category.id], forDocument: txRef)
+            txn.updateData(["subcategory": transaction.subcategory], forDocument: txRef)
+            txn.updateData(["type": transaction.type.rawValue], forDocument: txRef)
+            txn.updateData(["sum": transaction.sum], forDocument: txRef)
+            txn.updateData(["currency_id": transaction.currency.id], forDocument: txRef)
+        }
+    }
 
     func deleteTransactionWithAmountUpdate(transaction: Transaction, userId: String) async throws {
         let txRef = self.transactionCollection.document(transaction.id)

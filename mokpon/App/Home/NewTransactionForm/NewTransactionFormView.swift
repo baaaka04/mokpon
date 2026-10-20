@@ -17,13 +17,26 @@ struct NewTransactionForm: View, ToastPresentable {
     @State private var isExchange: Bool = false // The state for keyboards and number bars
     @State private var selectedNumberPad: NumberPadType = .original
 
-    @ObservedObject var viewModel = NewTransactionViewModel()
-    @ObservedObject var viewModelExchange = NewTransactionViewModel()
+    @StateObject var viewModel: NewTransactionViewModel
+    @StateObject var viewModelExchange: NewTransactionViewModel
     var homeVM: any TransactionSendable
+    var onSubmit: (Transaction) async throws -> Void
     @EnvironmentObject var rootViewModel: RootTabViewModel
     @AppStorage("newTransCurrency") private var newTransCurrency: Currency = .usd
 
     @Environment(\.presentationMode) var presentationMode
+    
+    init(
+        viewModel: @autoclosure @escaping () -> NewTransactionViewModel,
+        viewModelExchange: @autoclosure @escaping () -> NewTransactionViewModel,
+        homeVM: any TransactionSendable,
+        onSubmit: @escaping (Transaction) async throws -> Void
+    ) {
+        _viewModel = StateObject(wrappedValue: viewModel())
+        _viewModelExchange = StateObject(wrappedValue: viewModelExchange())
+        self.homeVM = homeVM
+        self.onSubmit = onSubmit
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -134,30 +147,11 @@ struct NewTransactionForm: View, ToastPresentable {
         }
 
     }
-}
 
-struct NewTransactionForm_Previews: PreviewProvider {
-    static var previews: some View {
-        let mockHomeVM = MockHomeViewModel()
-        NewTransactionForm(homeVM: mockHomeVM)
-    }
-}
-
-extension NewTransactionForm {
-
+    // MARK: - Methods
     private func sendTransaction() async throws -> Void {
-        if let category = viewModel.category {
-            let transaction = Transaction(
-                id: UUID().uuidString,
-                category: category,
-                subcategory: viewModel.subCategory,
-                date: Date(),
-                sum: viewModel.type == .income ? viewModel.sum : -viewModel.sum,
-                currency: viewModel.currency,
-                type: viewModel.type
-            )
-            try await homeVM.sendNewTransaction(transaction: transaction)
-        }
+        guard let transaction = viewModel.makeTransaction() else { throw AppError.epmtyFields }
+        try await onSubmit(transaction)
         // Send the second transaction only if the exchange mode is ON
         if isExchange {
             if let category = viewModelExchange.category {
@@ -170,11 +164,11 @@ extension NewTransactionForm {
                     currency: viewModelExchange.currency,
                     type: viewModelExchange.type
                 )
-                try await homeVM.sendNewTransaction(transaction: transaction)
+                try await onSubmit(transaction)
             }
         }
     }
-
+    
     private func onPressExchange() {
         isExchange.toggle()
         if viewModel.type == .exchange {
@@ -190,7 +184,18 @@ extension NewTransactionForm {
         viewModelExchange.type = .exchange
         viewModelExchange.category = .cat14
         viewModelExchange.subCategory = "обмен"
-
+        
         if selectedNumberPad == .exchange {selectedNumberPad = .original}
+    }
+}
+
+struct NewTransactionForm_Previews: PreviewProvider {
+    static var previews: some View {
+        let mockHomeVM = MockHomeViewModel()
+        let vm = NewTransactionViewModel()
+        let vmEx = NewTransactionViewModel()
+        NewTransactionForm(viewModel: vm, viewModelExchange: vmEx, homeVM: mockHomeVM) { trans in
+            
+        }
     }
 }

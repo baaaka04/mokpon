@@ -135,6 +135,30 @@ final class HomeViewModel: ObservableObject, TransactionSendable {
             throw error
         }
     }
+    
+    func updateTransaction(oldTransaction: Transaction, newTransaction: Transaction) async throws {
+        // Update locally
+        if let index = self.transactions.firstIndex(where: { $0.id == oldTransaction.id }) {
+            self.transactions[index] = newTransaction
+        }
+        let sumDifference = newTransaction.sum - oldTransaction.sum
+        try localAmountUpdate(curId: newTransaction.currency, sumDiff: sumDifference)
+        do {
+            // Update backend
+            let userId = try authManager.getAuthenticatedUser().uid
+            var trans = newTransaction
+            trans.id = transactionIdMap[trans.id] ?? trans.id // Find and use the real backend ID
+            try await transactionManager.updateTransactionWithAmountUpdate(transaction: trans, oldSum: oldTransaction.sum, userId: userId)
+        } catch {
+            // Restore transactions and amounts
+            if let index = self.transactions.firstIndex(where: { $0.id == newTransaction.id }) {
+                self.transactions[index] = oldTransaction
+            }
+            try? localAmountUpdate(curId: newTransaction.currency, sumDiff: -sumDifference)
+            print(error)
+            throw error
+        }
+    }
 
     func updateTransactions() {
         self.filteredTransactions = []
