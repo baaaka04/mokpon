@@ -47,7 +47,7 @@ struct Home: View {
                         .padding(.horizontal)
 
                         TransactionListView(
-                            transactions: vm.transactions,
+                            transactions: Array(vm.transactions.prefix(5)),
                             deleteTransaction: vm.deleteTransaction,
                             convertCurrency: vm.currencyRatesService.convertCurrency,
                             onSelectTransaction: { trans in
